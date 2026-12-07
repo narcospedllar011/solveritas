@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SolVeritas: Grounded Solana Due-Diligence &amp; Catalyst Agent | Meridian Labs</title>
+  <meta name="description" content="Citation-verified Solana due-diligence, 24h price catalyst attribution, and Mainnet SPL Memo attestation agent powered by CoinGecko API and Solana RPC.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&family=Red+Hat+Text:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="./index.html" aria-label="SolVeritas home">
+        <span class="brand__mark" aria-hidden="true">SV</span>
+        <span class="brand__name">SolVeritas</span>
+        <span class="brand__sub">Citation-verified Solana agent by Meridian Labs</span>
+      </a>
+      <div class="topbar__right">
+        <div class="rpc-chip" id="rpc-chip" role="status" aria-live="polite" data-state="loading">
+          <span>Solana Mainnet:</span>
+          <code id="rpc-slot-text">connecting</code>
+        </div>
+        <button class="btn" type="button" id="toggle-config-btn" aria-expanded="false" aria-controls="config-drawer">
+          MCP &amp; API config
+        </button>
+        <button class="btn" type="button" id="connect-wallet-btn">
+          Connect wallet
+        </button>
+        <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="9.5" cy="10" r="1.5" fill="currentColor"/>
+            <path d="M8 15c1.5 1.5 5.5 1.5 8-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Data powered by CoinGecko</span>
+        </a>
+      </div>
+    </div>
+
+    <section class="config-drawer" id="config-drawer" hidden aria-label="MCP server and API settings">
+      <div class="container config-drawer__inner">
+        <div class="field">
+          <span class="field__label">Local Python MCP server config (mcp_server.py)</span>
+          <pre class="mcp-snippet" id="mcp-config-code">{"mcpServers":{"solveritas":{"command":"python","args":["mcp_server.py"]}}}</pre>
+          <p class="field__help">Zero-dependency Python 3.11+ JSON-RPC 2.0 server over stdio.</p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="cg-api-key">Optional CoinGecko API key (Demo or Analyst)</label>
+          <input class="field__input field__input--mono" id="cg-api-key" name="cgApiKey" type="password" autocomplete="off" placeholder="CG-xxxxxxxxxxxxxxxxxxxxxxxx">
+          <p class="field__help">Held in browser session memory only; 0 keys required by default.</p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="solana-rpc-url">Solana Mainnet RPC endpoint</label>
+          <input class="field__input field__input--mono" id="solana-rpc-url" name="solanaRpcUrl" type="url" autocomplete="url" value="https://solana-rpc.publicnode.com">
+          <p class="field__help">Used for SPL mint authorities, binary DEX vaults, and Memo simulation.</p>
+        </div>
+        <div class="field">
+          <span class="field__label">Apply runtime endpoints</span>
+          <button class="btn" type="button" id="save-config-btn">Save &amp; re-run</button>
+          <p class="field__help" id="config-status" aria-live="polite">Public endpoints active</p>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <main class="container workbench" id="workbench-root">
+    <section class="command-deck" aria-label="Autonomous research prompt">
+      <div class="command-head">
+        <div>
+          <h1>Grounded Solana due diligence and catalyst attribution</h1>
+          <p class="lead">Ask why a Solana token moved, compare category peers, or paste any SPL mint or wallet. Every metric locks to its live JSON path before attesting on Solana Mainnet.</p>
+        </div>
+      </div>
+
+      <form class="prompt-grid" id="agent-form" novalidate>
+        <div class="field">
+          <label class="field__label" for="prompt-input">Natural-language research task, ticker, SPL mint, or Solana wallet</label>
+          <input class="field__input" id="prompt-input" name="prompt" type="text" autocomplete="off" value="Run IC due diligence on JUP vs RAY and explain 24h price catalyst" required>
+          <p class="field__help" id="prompt-help">Parses Solana tickers, 32 to 44 char SPL mints, peer comparisons, and Mainnet wallets.</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="lens-select">Execution workflow</label>
+          <select class="field__select" id="lens-select" name="lens">
+            <option value="full_ic" selected>5-step IC due diligence + 24h catalyst + peers</option>
+            <option value="catalyst_24h">Why did it move? 24h beta vs. order-flow focus</option>
+            <option value="onchain_safety">SPL authority, holder concentration &amp; vault audit</option>
+            <option value="wallet_xray">Solana wallet portfolio ATA scan &amp; risk grade</option>
+          </select>
+          <p class="field__help" id="run-status-text" aria-live="polite">Ready to execute 5-step MCP plan</p>
+        </div>
+
+        <div class="field">
+          <span class="field__label">Execute agent</span>
+          <button class="btn btn--primary" type="submit" id="run-agent-btn">Run agent plan</button>
+          <p class="field__help" id="latency-help">0 hallucinated figures</p>
+        </div>
+      </form>
+
+      <div class="preset-row" role="group" aria-label="Sample agent prompts">
+        <span class="preset-row__title">Sample tasks:</span>
+        <button class="btn btn--sm" type="button" data-prompt="Run IC due diligence on JUP vs RAY and explain 24h price catalyst" data-lens="full_ic" aria-pressed="true">JUP vs RAY IC memo</button>
+        <button class="btn btn--sm" type="button" data-prompt="Why did BONK move in the last 24h? Attribute SOL beta vs DEX whale order flow" data-lens="catalyst_24h" aria-pressed="false">Why did BONK move 24h?</button>
+        <button class="btn btn--sm" type="button" data-prompt="Audit USDC vs PYTH onchain freeze authorities, top-10 concentration, and DEX depth" data-lens="onchain_safety" aria-pressed="false">USDC &amp; PYTH authority audit</button>
+        <button class="btn btn--sm" type="button" data-prompt="Inspect SOL vs JitoSOL binary DEX pool vaults and liquidity coverage" data-lens="full_ic" aria-pressed="false">SOL vs JitoSOL vault check</button>
+        <button class="btn btn--sm" type="button" data-prompt="Scan Solana treasury wallet 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM and risk-grade holdings" data-lens="wallet_xray" aria-pressed="false">Wallet portfolio X-Ray</button>
+      </div>
+    </section>
+
+    <div class="state-banner state-banner--error" id="error-banner" role="alert" hidden>
+      <div>
+        <strong id="error-title">Live endpoint error during agent execution.</strong>
+        <p id="error-detail">Check network connectivity or retry the CoinGecko and Solana RPC tool calls.</p>
+      </div>
+      <button class="btn" type="button" id="retry-btn">Retry plan</button>
+    </div>
+
+    <section class="metric-strip" aria-label="Headline grounded metrics" id="metric-strip">
+      <div class="metric-cell">
+        <div class="metric-cell__label">Deterministic IC verdict</div>
+        <div class="metric-cell__value" id="m-score">Loading</div>
+        <div class="metric-cell__sub" id="m-grade">Evaluating rubric</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-cell__label">Spot price (USD)</div>
+        <div class="metric-cell__value" id="m-price">$0.00</div>
+        <div class="metric-cell__sub" id="m-chg24">Fetching CoinGecko</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-cell__label">Solana DEX reserve depth</div>
+        <div class="metric-cell__value" id="m-reserve">$0.00</div>
+        <div class="metric-cell__sub" id="m-safe-swap">1% impact cap pending</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-cell__label">24h beta-adjusted alpha</div>
+        <div class="metric-cell__value" id="m-alpha">+0.00%</div>
+        <div class="metric-cell__sub" id="m-regime">vs. SOL benchmark</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-cell__label">Citation grounding audit</div>
+        <div class="metric-cell__value" id="m-grounding">100%</div>
+        <div class="metric-cell__sub" id="m-cite-count">Verifying JSON paths</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-cell__label">Mainnet Memo simulation</div>
+        <div class="metric-cell__value" id="m-sim-state">Pending</div>
+        <div class="metric-cell__sub" id="m-sim-cu">SPL Memo v2 RPC check</div>
+      </div>
+    </section>
+
+    <div class="stage-grid">
+      <article class="memo-sheet" aria-labelledby="memo-heading">
+        <header class="memo-sheet__mast">
+          <div class="memo-identity">
+            <img class="memo-identity__logo" id="token-logo" src="./favicon.svg" alt="" referrerpolicy="no-referrer">
+            <div>
+              <h2 id="memo-heading">Investment committee due-diligence dossier</h2>
+              <div class="memo-identity__mint" id="token-mint-line">Mint: JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN</div>
+            </div>
+          </div>
+          <div class="verdict-pill" id="verdict-pill" data-grade="INSTITUTIONAL_PASS">
+            <strong id="verdict-pill-score">100/100</strong>
+            <span id="verdict-pill-label">Institutional pass</span>
+          </div>
+        </header>
+
+        <section class="memo-section" aria-labelledby="thesis-heading">
+          <div class="panel-head">
+            <h3 id="thesis-heading">Citation-locked IC synthesis (click any [#C] chip to inspect raw JSON path)</h3>
+            <div class="memo-actions">
+              <button class="btn btn--sm" type="button" id="export-md-btn">Export IC memo (.md)</button>
+              <button class="btn btn--sm" type="button" id="export-json-btn">Download JSON receipt</button>
+            </div>
+          </div>
+          <ol class="thesis-list" id="thesis-list">
+            <li>Executing live CoinGecko REST, CoinGecko Onchain DEX, and Solana Mainnet RPC tool plan.</li>
+          </ol>
+        </section>
+
+        <section class="memo-section" aria-labelledby="catalyst-heading">
+          <div class="panel-head">
+            <h3 id="catalyst-heading">Why did it move? 24h hourly price, volume impulse, and taker flow</h3>
+            <span class="panel-head__meta" id="catalyst-meta">Lead Solana pool hourly OHLCV + recent swap tape</span>
+          </div>
+          <div class="legend-row" aria-label="Chart legend">
+            <span class="legend-item"><span class="swatch swatch--price" aria-hidden="true"></span>Hourly close price (USD)</span>
+            <span class="legend-item"><span class="swatch swatch--impulse" aria-hidden="true"></span>Peak hourly volatility &amp; volume impulse candle</span>
+            <span class="legend-item"><span class="swatch swatch--vol" aria-hidden="true"></span>Hourly DEX volume (USD)</span>
+          </div>
+          <div class="svg-wrap">
+            <svg id="catalyst-svg" viewBox="0 0 780 250" role="img" aria-label="24-hour hourly price and DEX volume chart highlighting peak catalyst impulse candle">
+              <rect x="0" y="0" width="780" height="250" fill="none"/>
+            </svg>
+          </div>
+          <dl class="dl-grid" id="catalyst-ledger">
+            <div class="dl-row"><dt>24h token vs. SOL move</dt><dd id="cat-beta">Pending</dd></div>
+            <div class="dl-row"><dt>Peak impulse candle (UTC)</dt><dd id="cat-peak">Pending</dd></div>
+            <div class="dl-row"><dt>Sampled taker buy vs. sell</dt><dd id="cat-flow">Pending</dd></div>
+            <div class="dl-row"><dt>Whale swaps (&gt;= $5,000)</dt><dd id="cat-whales">Pending</dd></div>
+          </dl>
+        </section>
+
+        <section class="memo-section" aria-labelledby="onchain-heading">
+          <div class="panel-head">
+            <h3 id="onchain-heading">Solana Mainnet mint authorities and binary-decoded DEX vault</h3>
+            <span class="panel-head__meta" id="vault-badge">Live RPC verification</span>
+          </div>
+          <dl class="dl-grid" id="onchain-ledger">
+            <div class="dl-row"><dt>Token program</dt><dd id="oc-program">Pending</dd></div>
+            <div class="dl-row"><dt>Mint authority</dt><dd id="oc-mint-auth">Pending</dd></div>
+            <div class="dl-row"><dt>Freeze authority</dt><dd id="oc-freeze-auth">Pending</dd></div>
+            <div class="dl-row"><dt>On-chain supply &amp; decimals</dt><dd id="oc-supply">Pending</dd></div>
+            <div class="dl-row"><dt>Top-10 holder share</dt><dd id="oc-holders">Pending</dd></div>
+            <div class="dl-row"><dt>Seasoned pool age</dt><dd id="oc-age">Pending</dd></div>
+            <div class="dl-row"><dt>Decoded DEX pool program</dt><dd id="oc-dex-prog">Pending</dd></div>
+            <div class="dl-row"><dt>Verified vault reserves</dt><dd id="oc-vaults">Pending</dd></div>
+            <div class="dl-row"><dt>Recent pool tx finality</dt><dd id="oc-finality">Pending</dd></div>
+            <div class="dl-row"><dt>Citation SHA-256 digest</dt><dd id="oc-sha256">Pending</dd></div>
+          </dl>
+        </section>
+      </article>
+
+      <div class="rail-stack">
+        <section class="rail-panel" aria-labelledby="trace-heading">
+          <div class="panel-head">
+            <h2 id="trace-heading">Live 5-step MCP tool trace &amp; proof inspector</h2>
+            <span class="panel-head__meta" id="trace-total-ms">Running</span>
+          </div>
+
+          <ol class="step-trail" id="step-trail" role="listbox" aria-label="Agent tool execution steps">
+            <li class="step-item">
+              <button class="step-btn" type="button" data-step="0" aria-selected="true">
+                <span class="step-btn__left"><span class="step-badge" data-status="running">Step 1</span><span>Target universe</span></span>
+                <span class="step-latency" id="lat-0">-- ms</span>
+              </button>
+            </li>
+            <li class="step-item">
+              <button class="step-btn" type="button" data-step="1" aria-selected="false">
+                <span class="step-btn__left"><span class="step-badge" data-status="pending">Step 2</span><span>Token audit</span></span>
+                <span class="step-latency" id="lat-1">-- ms</span>
+              </button>
+            </li>
+            <li class="step-item">
+              <button class="step-btn" type="button" data-step="2" aria-selected="false">
+                <span class="step-btn__left"><span class="step-badge" data-status="pending">Step 3</span><span>Price catalyst</span></span>
+                <span class="step-latency" id="lat-2">-- ms</span>
+              </button>
+            </li>
+            <li class="step-item">
+              <button class="step-btn" type="button" data-step="3" aria-selected="false">
+                <span class="step-btn__left"><span class="step-badge" data-status="pending">Step 4</span><span>Peer multiples</span></span>
+                <span class="step-latency" id="lat-3">-- ms</span>
+              </button>
+            </li>
+            <li class="step-item">
+              <button class="step-btn" type="button" data-step="4" aria-selected="false">
+                <span class="step-btn__left"><span class="step-badge" data-status="pending">Step 5</span><span>Memo simulation</span></span>
+                <span class="step-latency" id="lat-4">-- ms</span>
+              </button>
+            </li>
+          </ol>
+
+          <div class="proof-box" id="active-cite-box" aria-live="polite">
+            <strong id="cite-box-title">Selected proof [#C1]: Spot price (USD)</strong>
+            <span>Endpoint: <code id="cite-box-endpoint">api.coingecko.com/api/v3/coins/markets</code></span>
+            <span>JSONPath: <code id="cite-box-path">$[0].current_price</code></span>
+            <span>Verified value: <code id="cite-box-value">Loading</code></span>
+          </div>
+
+          <pre class="code-well" id="raw-json-viewer" tabindex="0" aria-label="Raw MCP JSON tool output">{
+  "status": "executing_mcp_plan"
+}</pre>
+        </section>
+
+        <section class="rail-panel" aria-labelledby="attest-heading">
+          <div class="panel-head">
+            <h2 id="attest-heading">Autonomous Solana Action &amp; Memo attestation</h2>
+            <span class="panel-head__meta" id="attest-badge">MemoSq4g…cHr</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payer-input">Fee payer public key (Mainnet simulation or connected wallet)</label>
+            <input class="field__input field__input--mono" id="payer-input" type="text" value="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM">
+            <p class="field__help">Builds legacy SPL Memo v2 wire transaction and runs live simulateTransaction.</p>
+          </div>
+
+          <div class="proof-box">
+            <strong>UTF-8 on-chain attestation payload</strong>
+            <code id="memo-payload-text">SOLVERITAS|v1|PENDING</code>
+          </div>
+
+          <dl class="dl-ledger">
+            <div class="dl-row"><dt>Simulation status</dt><dd id="sim-status-dd">Pending</dd></div>
+            <div class="dl-row"><dt>Compute units consumed</dt><dd id="sim-cu-dd">--</dd></div>
+            <div class="dl-row"><dt>Recent blockhash</dt><dd id="sim-bh-dd">--</dd></div>
+          </dl>
+
+          <pre class="code-well" id="sim-logs-viewer" tabindex="0" aria-label="Solana Mainnet simulateTransaction program logs">Waiting for simulateTransaction logs</pre>
+
+          <div class="memo-actions">
+            <button class="btn" type="button" id="resimulate-btn">Re-simulate on Mainnet</button>
+            <button class="btn" type="button" id="sign-memo-btn">Sign &amp; send via wallet</button>
+            <button class="btn btn--sm" type="button" id="copy-blink-btn">Copy Blink JSON</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="table-section" id="wallet-xray-section" hidden aria-labelledby="wallet-xray-heading">
+      <div class="panel-head">
+        <h2 id="wallet-xray-heading">Solana wallet portfolio ATA scan &amp; CoinGecko risk valuation</h2>
+        <span class="panel-head__meta" id="wallet-xray-meta">Client-side Ed25519 PDA Associated Token Account derivation</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Holding &amp; mint</th>
+              <th scope="col" class="num">On-chain balance</th>
+              <th scope="col" class="num">Spot price (USD)</th>
+              <th scope="col" class="num">Position value</th>
+              <th scope="col" class="num">24h move</th>
+              <th scope="col">Agent action</th>
+            </tr>
+          </thead>
+          <tbody id="wallet-xray-tbody">
+            <tr><td colspan="6">Scanning wallet Associated Token Accounts on Solana Mainnet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-section" aria-labelledby="peers-heading">
+      <div class="panel-head">
+        <h2 id="peers-heading">Category peer &amp; relative valuation benchmark</h2>
+        <span class="panel-head__meta" id="peers-meta">Click any peer row to run full 5-step IC due diligence on that token</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="peers-table">
+          <thead>
+            <tr>
+              <th scope="col">Asset &amp; mint</th>
+              <th scope="col" class="num">Spot price</th>
+              <th scope="col" class="num">24h move</th>
+              <th scope="col" class="num">Market cap / FDV</th>
+              <th scope="col" class="num">Float ratio</th>
+              <th scope="col" class="num">DEX reserve</th>
+              <th scope="col" class="num">24h DEX volume</th>
+              <th scope="col" class="num">Vol / reserve</th>
+              <th scope="col">Citation</th>
+            </tr>
+          </thead>
+          <tbody id="peers-tbody">
+            <tr><td colspan="9">Loading live Solana peer comparables from CoinGecko API.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-section" aria-labelledby="pools-heading">
+      <div class="panel-head">
+        <h2 id="pools-heading">Volume-ranked Solana DEX liquidity pools</h2>
+        <span class="panel-head__meta" id="pools-meta">Sorted descending by 24h USD volume with tie-break on pool reserve depth</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="pools-table">
+          <thead>
+            <tr>
+              <th scope="col">Pool pair &amp; DEX venue</th>
+              <th scope="col">Pool address</th>
+              <th scope="col" class="num">Token price (USD)</th>
+              <th scope="col" class="num">24h volume</th>
+              <th scope="col" class="num">Reserve depth</th>
+              <th scope="col" class="num">24h buys / sells</th>
+              <th scope="col" class="num">Created (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="pools-tbody">
+            <tr><td colspan="7">Loading volume-sorted Solana DEX pools from CoinGecko Onchain.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container app-footer__inner">
+      <p>SolVeritas by Meridian Labs runs client-side in browser and via Python MCP stdio server with zero custody and zero committed API keys. Grounded research memos are informational and not financial advice.</p>
+      <p>Market prices, DEX pools, and OHLCV <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">powered by CoinGecko API</a> and GeckoTerminal; mints, vaults, and Memo transactions verified on Solana Mainnet RPC.</p>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
